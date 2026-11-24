@@ -252,9 +252,6 @@ private fun StatusCard(
                     if (state.isSafeMode) {
                         append(" [${stringResource(id = R.string.safe_mode)}]")
                     }
-                    if (state.isLateLoadMode) {
-                        append(" [${stringResource(id = R.string.jailbreak_mode)}]")
-                    }
                 }
                 val workingMode = when (state.lkmMode) {
                     null -> null
