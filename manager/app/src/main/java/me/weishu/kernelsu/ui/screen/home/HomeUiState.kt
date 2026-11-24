@@ -44,7 +44,7 @@ data class HomeUiState(
         get() = lkmMode == true && !isLateLoadMode
 
     val showCustomLkmBadge: Boolean
-        get() = lkmMode == true && !isLkmBundled
+        get() = lkmMode == false && !isLkmBundled
 
     val showRootWarning: Boolean
         get() = ksuVersion != null && !isRootAvailable
