@@ -310,14 +310,6 @@ private fun StatusCard(
                                 backgroundColor = MaterialTheme.colorScheme.errorContainer
                             )
                         }
-                        if (ksuActive && state.isLateLoadMode) {
-                            Spacer(Modifier.width(8.dp))
-                            StatusTag(
-                                label = stringResource(id = R.string.jailbreak_mode),
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                backgroundColor = MaterialTheme.colorScheme.errorContainer
-                            )
-                        }
                     }
                 },
             )
