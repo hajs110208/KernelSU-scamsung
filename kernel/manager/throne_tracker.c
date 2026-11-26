@@ -32,14 +32,44 @@ struct uid_data {
     char package[KSU_MAX_PACKAGE_NAME];
 };
 
+// Accept the official manager package and the spoofed (randomized package name) one.
+// Whichever it is, the apk still has to pass the signature check before being crowned.
+static bool is_manager_package(const char *pkg)
+{
+    if (strncmp(pkg, KSU_PACKAGE_NAME, KSU_MAX_PACKAGE_NAME) == 0)
+        return true;
+
+    if (KSU_SPOOF_PACKAGE_NAME[0] && strncmp(pkg, KSU_SPOOF_PACKAGE_NAME, KSU_MAX_PACKAGE_NAME) == 0)
+        return true;
+
+    return false;
+}
+
 static void crown_manager(const char *apk, struct list_head *uid_data)
 {
     struct list_head *list = (struct list_head *)uid_data;
     struct uid_data *np;
+    char dir[DATA_PATH_LEN];
+    char apk_pkg[KSU_MAX_PACKAGE_NAME];
+    const char *slash;
+
+    // apk is /data/app/.../<package>-XXXX/base.apk, crown the package whose signature was verified
+    slash = strrchr(apk, '/');
+    if (!slash || (size_t)(slash - apk) >= sizeof(dir)) {
+        pr_err("Invalid manager apk path: %s\n", apk);
+        return;
+    }
+    memcpy(dir, apk, slash - apk);
+    dir[slash - apk] = '\0';
+
+    if (get_pkg_from_apk_dir_path(apk_pkg, dir) < 0 || !is_manager_package(apk_pkg)) {
+        pr_err("Invalid manager package for apk: %s\n", apk);
+        return;
+    }
 
     list_for_each_entry (np, list, list) {
-        if (strncmp(np->package, KSU_PACKAGE_NAME, KSU_MAX_PACKAGE_NAME) == 0) {
-            pr_info("Crowning manager: uid=%d\n", np->uid);
+        if (strncmp(np->package, apk_pkg, KSU_MAX_PACKAGE_NAME) == 0) {
+            pr_info("Crowning manager %s: uid=%d\n", apk_pkg, np->uid);
             ksu_set_manager_appid(np->uid);
             break;
         }
@@ -74,6 +104,7 @@ struct my_dir_context {
 static bool maybe_manager_apk_dir(const char *path)
 {
     _Static_assert(sizeof(KSU_PACKAGE_NAME) < KSU_MAX_PACKAGE_NAME, "KSU_PACKAGE_NAME too long!");
+    _Static_assert(sizeof(KSU_SPOOF_PACKAGE_NAME) < KSU_MAX_PACKAGE_NAME, "KSU_SPOOF_PACKAGE_NAME too long!");
     char pkg[KSU_MAX_PACKAGE_NAME];
     if (get_pkg_from_apk_dir_path(pkg, path) < 0) {
         pr_err("Failed to get package name from apk dir path: %s\n", path);
@@ -81,7 +112,7 @@ static bool maybe_manager_apk_dir(const char *path)
     }
 
     // pkg is `<real package>`
-    return strncmp(pkg, KSU_PACKAGE_NAME, sizeof(KSU_PACKAGE_NAME)) == 0;
+    return is_manager_package(pkg);
 }
 
 static FILLDIR_RETURN_TYPE my_actor(struct dir_context *ctx, const char *name, int namelen, loff_t off, u64 ino,
@@ -296,16 +327,21 @@ void track_throne(bool prune_only)
         goto prune;
 
     // first, check if manager_uid exist!
-    uid_t manager_package_uid = KSU_INVALID_APPID;
+    // Both the official and the spoofed manager package are candidates.
+    bool manager_package_exist = false;
+    bool manager_uid_match = false;
     bool need_rescan = false;
     list_for_each_entry (np, &uid_list, list) {
-        if (strcmp(np->package, KSU_PACKAGE_NAME) == 0) {
-            manager_package_uid = np->uid;
+        if (!is_manager_package(np->package))
+            continue;
+        manager_package_exist = true;
+        if (ksu_is_manager_appid_valid() && np->uid == ksu_get_manager_appid()) {
+            manager_uid_match = true;
             break;
         }
     }
 
-    if (manager_package_uid == KSU_INVALID_APPID) {
+    if (!manager_package_exist) {
         cached_manager_apk_path[0] = 0;
         if (ksu_is_manager_appid_valid()) {
             pr_info("manager is uninstalled, invalidate it!\n");
@@ -315,7 +351,7 @@ void track_throne(bool prune_only)
     } else {
         if (!ksu_is_manager_appid_valid()) {
             need_rescan = true;
-        } else if (unlikely(np->uid != ksu_get_manager_appid())) {
+        } else if (unlikely(!manager_uid_match)) {
             // this should not happen in normal android system
             pr_info("manager uid changed, invalidate it!\n");
             cached_manager_apk_path[0] = 0;
@@ -341,7 +377,7 @@ void track_throne(bool prune_only)
                 pr_err("stat cached manager path failed: %d (path=%s)\n", ret, cached_manager_apk_path);
             }
         }
-        pr_info("Searching manager " KSU_PACKAGE_NAME "...\n");
+        pr_info("Searching manager " KSU_PACKAGE_NAME " / " KSU_SPOOF_PACKAGE_NAME "...\n");
         search_manager("/data/app", 2, &uid_list);
         pr_info("Search manager finished\n");
     }

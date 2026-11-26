@@ -37,6 +37,10 @@ on:
       - 'Cargo.toml'
   workflow_call:
 
+env:
+  # Package name of the spoofed manager. Must match KSU_SPOOF_PACKAGE_NAME in kernel/Kbuild.
+  SPOOF_PACKAGE_NAME: me.weishu.kernasdf
+
 jobs:
   generate-key:
     runs-on: ubuntu-latest
@@ -165,10 +169,20 @@ jobs:
 
       - name: Build with Gradle
         run: |
+          mkdir -p apk-out
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             ./gradlew clean assembleRelease -PIS_PR_BUILD=true
+            cp -f app/build/outputs/apk/release/*.apk apk-out/
           else
+            # Official package name (me.weishu.kernelsu)
             ./gradlew clean assembleRelease
+            cp -f app/build/outputs/apk/release/*.apk apk-out/
+
+            # Spoofed package name manager
+            ./gradlew clean assembleRelease \
+              -PKSU_PACKAGE_NAME="$SPOOF_PACKAGE_NAME" \
+              -PKSU_APK_SUFFIX="_spoofed"
+            cp -f app/build/outputs/apk/release/*.apk apk-out/
           fi
 
       - name: Upload build artifact
@@ -176,7 +190,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: manager-gradle
-          path: manager/app/build/outputs/apk/release/*.apk
+          path: manager/apk-out/*.apk
 
       - name: Upload mappings
         uses: actions/upload-artifact@v7
@@ -219,10 +233,10 @@ jobs:
 
       - name: Place manager apk and ksud artifacts
         run: |
-          mkdir -p manager/app/build/outputs/apk/release
-          APK=$(find artifacts/manager-gradle -type f -name "*.apk" | head -n 1)
-          test -n "$APK"
-          cp -f "$APK" manager/app/build/outputs/apk/release/
+          # Keep every built manager apk (official + spoofed package name)
+          mkdir -p manager/apk-in
+          find artifacts/manager-gradle -type f -name "*.apk" -exec cp -f {} manager/apk-in/ \;
+          test -n "$(ls manager/apk-in/*.apk)"
 
           mkdir -p target/aarch64-linux-android/release
           ARM64_KSUD=$(find artifacts/ksud-aarch64-linux-android -type f -name ksud | head -n 1)
@@ -258,15 +272,22 @@ jobs:
       - name: Repack and resign
         if: ${{ github.event_name == 'pull_request' || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) || github.ref_type == 'tag' }}
         run: |
-          python3 repack_apk.py repack \
-            -b release \
-            -t release \
-            -a arm64-v8a \
-            -K "$SIGN_KEYSTORE_FILE" \
-            -A "$SIGN_KEY_ALIAS" \
-            -P "$SIGN_KEYSTORE_PASSWORD" \
-            -S "$SIGN_KEY_PASSWORD" \
-            --strip
+          for APK in manager/apk-in/*.apk; do
+            # repack_apk.py repacks the newest apk in this directory
+            rm -rf manager/app/build/outputs/apk/release
+            mkdir -p manager/app/build/outputs/apk/release
+            cp -f "$APK" manager/app/build/outputs/apk/release/
+
+            python3 repack_apk.py repack \
+              -b release \
+              -t release \
+              -a arm64-v8a \
+              -K "$SIGN_KEYSTORE_FILE" \
+              -A "$SIGN_KEY_ALIAS" \
+              -P "$SIGN_KEYSTORE_PASSWORD" \
+              -S "$SIGN_KEY_PASSWORD" \
+              --strip
+          done
 
       - name: Upload build artifact
         if: ${{ github.event_name == 'pull_request' || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) || github.ref_type == 'tag' }}

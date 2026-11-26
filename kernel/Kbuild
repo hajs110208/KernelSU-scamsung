@@ -134,19 +134,26 @@ $(info -- KSU_NEW_DCACHE_FLUSH: $(KSU_NEW_DCACHE_FLUSH))
 
 KSU_IS_PR_BUILD ?= 0
 ifeq ($(KSU_IS_PR_BUILD),0)
-KSU_PACKAGE_NAME ?= me.weishu.kernasdf
+KSU_PACKAGE_NAME ?= me.weishu.kernelsu
+# Package name of the spoofed (randomized package name) manager. It is accepted
+# in addition to KSU_PACKAGE_NAME, and still has to pass the signature check.
+# Set it to an empty string to disable the spoofed manager.
+KSU_SPOOF_PACKAGE_NAME ?= me.weishu.kernasdf
 else
 KSU_PACKAGE_NAME ?= me.weishu.kernelsu.pr
+KSU_SPOOF_PACKAGE_NAME ?=
 endif
 KSU_EXPECTED_SIZE ?= 0x035e
 KSU_EXPECTED_HASH ?= a76e31b61640b726075a428f36c2319b04d626ec3a44c03c1b1075956448b03f
 
 $(info -- KernelSU Manager package name: $(KSU_PACKAGE_NAME))
+$(info -- KernelSU Manager spoofed package name: $(KSU_SPOOF_PACKAGE_NAME))
 $(info -- KernelSU Manager signature size: $(KSU_EXPECTED_SIZE))
 $(info -- KernelSU Manager signature hash: $(KSU_EXPECTED_HASH))
 $(info -- KernelSU is PR Build: $(KSU_IS_PR_BUILD))
 
 ccflags-y += -DKSU_PACKAGE_NAME=\"$(KSU_PACKAGE_NAME)\"
+ccflags-y += -DKSU_SPOOF_PACKAGE_NAME=\"$(KSU_SPOOF_PACKAGE_NAME)\"
 ccflags-y += -DEXPECTED_SIZE=$(KSU_EXPECTED_SIZE)
 ccflags-y += -DEXPECTED_HASH=\"$(KSU_EXPECTED_HASH)\"
 ccflags-y += -DKSU_IS_PR_BUILD=$(KSU_IS_PR_BUILD)
