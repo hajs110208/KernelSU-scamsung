@@ -37,10 +37,6 @@ on:
       - 'Cargo.toml'
   workflow_call:
 
-env:
-  # Package name of the spoofed manager. Must match KSU_SPOOF_PACKAGE_NAME in kernel/Kbuild.
-  SPOOF_PACKAGE_NAME: me.weishu.kernasdf
-
 jobs:
   generate-key:
     runs-on: ubuntu-latest
@@ -178,7 +174,12 @@ jobs:
             ./gradlew clean assembleRelease
             cp -f app/build/outputs/apk/release/*.apk apk-out/
 
-            # Spoofed package name manager
+            # Spoofed manager: random package name with the same length / dot layout as
+            # me.weishu.kernelsu (2.6.8). The kernel finds the manager by signature.
+            rnd() { tr -dc 'a-z' < /dev/urandom | head -c "$1"; }
+            SPOOF_PACKAGE_NAME="$(rnd 2).$(rnd 6).$(rnd 8)"
+            echo "Spoofed package name: $SPOOF_PACKAGE_NAME"
+            echo "$SPOOF_PACKAGE_NAME" > apk-out/spoofed-package-name.txt
             ./gradlew clean assembleRelease \
               -PKSU_PACKAGE_NAME="$SPOOF_PACKAGE_NAME" \
               -PKSU_APK_SUFFIX="_spoofed"
@@ -190,7 +191,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: manager-gradle
-          path: manager/apk-out/*.apk
+          path: |
+            manager/apk-out/*.apk
+            manager/apk-out/*.txt
 
       - name: Upload mappings
         uses: actions/upload-artifact@v7
