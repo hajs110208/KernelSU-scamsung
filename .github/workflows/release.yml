@@ -2,7 +2,7 @@ name: Release
 on:
   push:
     tags:
-      - "samsung-v*"
+      - "v*"
   workflow_dispatch:
 
 jobs:
