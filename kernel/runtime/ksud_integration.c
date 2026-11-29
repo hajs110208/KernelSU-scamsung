@@ -530,6 +530,11 @@ static void ksu_execve_hook_ksud_common(const char __user *filename_user, const 
     unsigned long addr;
     const char __user *fn;
 
+#ifdef CONFIG_COMPAT
+    // a 32-bit (AArch32) init / zygote passes an array of 32-bit pointers
+    argv.is_compat = in_compat_syscall();
+#endif
+
     if (!filename_user)
         return;
 
@@ -572,6 +577,21 @@ static long ksu_sys_read(const struct pt_regs *regs)
     ksu_handle_sys_read(fd, buf_ptr, count_ptr);
     return orig_sys_read(regs);
 }
+
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+// 32-bit (AArch32) init: the init.rc is read with the compat read syscall.
+// fstat is only used by init to reserve the buffer size, so it is not hooked for compat.
+static long (*orig_compat_sys_read)(const struct pt_regs *regs);
+static long ksu_compat_sys_read(const struct pt_regs *regs)
+{
+    unsigned int fd = PT_REGS_SYSCALL_PARM1(regs);
+    char __user **buf_ptr = (char __user **)&PT_REGS_PARM2(regs);
+    size_t *count_ptr = (size_t *)&PT_REGS_PARM3(regs);
+
+    ksu_handle_sys_read(fd, buf_ptr, count_ptr);
+    return orig_compat_sys_read(regs);
+}
+#endif
 
 static long (*orig_sys_fstat)(const struct pt_regs *regs);
 static long ksu_sys_fstat(const struct pt_regs *regs)
@@ -635,6 +655,9 @@ static void stop_init_rc_hook()
 {
     ksu_syscall_table_unhook(__NR_read);
     ksu_syscall_table_unhook(__NR_fstat);
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+    ksu_compat_syscall_table_unhook(KSU_COMPAT_NR_read);
+#endif
     pr_info("unregister init_rc syscall hook\n");
 }
 
@@ -656,6 +679,9 @@ void __init ksu_ksud_init()
 
     ksu_syscall_table_hook(__NR_read, ksu_sys_read, &orig_sys_read);
     ksu_syscall_table_hook(__NR_fstat, ksu_sys_fstat, &orig_sys_fstat);
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+    ksu_compat_syscall_table_hook(KSU_COMPAT_NR_read, ksu_compat_sys_read, &orig_compat_sys_read);
+#endif
 
     ret = register_kprobe(&input_event_kp);
     pr_info("ksud: input_event_kp: %d\n", ret);

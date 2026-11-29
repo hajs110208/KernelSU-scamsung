@@ -45,6 +45,13 @@ struct Asset;
 #[folder = "bin/aarch64"]
 struct Asset;
 
+// 32-bit ARM userspace (armeabi-v7a) on an arm64 kernel (armv8l). The kernel is still arm64,
+// so the embedded LKM and ksuinit are the aarch64 ones.
+#[cfg(all(target_arch = "arm", target_os = "android"))]
+#[derive(RustEmbed)]
+#[folder = "bin/aarch64"]
+struct Asset;
+
 #[cfg(all(target_arch = "riscv64", target_os = "android"))]
 #[derive(RustEmbed)]
 #[folder = "bin/riscv64"]

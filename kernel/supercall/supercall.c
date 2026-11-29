@@ -3,6 +3,7 @@
 #include <linux/fdtable.h>
 #include <linux/file.h>
 #include <linux/fs.h>
+#include <linux/compat.h>
 #include <linux/kprobes.h>
 #include <linux/pid.h>
 #include <linux/slab.h>
@@ -40,10 +41,21 @@ static long anon_ksu_ioctl(struct file *filp, unsigned int cmd, unsigned long ar
     return ksu_supercall_handle_ioctl(filp, cmd, (void __user *)arg);
 }
 
+#ifdef CONFIG_COMPAT
+// 32-bit (AArch32) callers pass a 32-bit user pointer. All uapi structs have the same
+// layout for both ABIs (fixed width fields, pointers carried as __aligned_u64).
+static long anon_ksu_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+{
+    return ksu_supercall_handle_ioctl(filp, cmd, compat_ptr(arg));
+}
+#endif
+
 static const struct file_operations anon_ksu_fops = {
     .owner = THIS_MODULE,
     .unlocked_ioctl = anon_ksu_ioctl,
-    .compat_ioctl = anon_ksu_ioctl,
+#ifdef CONFIG_COMPAT
+    .compat_ioctl = anon_ksu_compat_ioctl,
+#endif
     .release = anon_ksu_release,
 };
 

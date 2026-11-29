@@ -95,6 +95,21 @@ static struct kretprobe *syscall_unregfunc_rp = NULL;
 // sys_enter handler: redirect hooked syscalls to the dispatcher
 static void ksu_sys_enter_handler(void *data, struct pt_regs *regs, long id)
 {
+#if defined(__aarch64__) && defined(KSU_COMPAT_SYSCALL_HOOK)
+    // 32-bit (AArch32) userspace on an arm64 kernel: redirect to the compat dispatcher.
+    // The syscall number is in r7 for the AArch32 ABI.
+    if (unlikely(is_compat_task())) {
+        if (ksu_compat_dispatcher_nr < 0)
+            return;
+
+        if (ksu_has_compat_syscall_hook(id)) {
+            regs->__PT_COMPAT_ORIG_SYSCALL_REG = id;
+            regs->syscallno = ksu_compat_dispatcher_nr;
+        }
+        return;
+    }
+#endif
+
 #if defined(__x86_64__)
     if (unlikely(in_compat_syscall()))
 #elif defined(__aarch64__) || defined(__riscv)
@@ -139,6 +154,15 @@ void __init ksu_syscall_hook_manager_init(void)
     ksu_register_syscall_hook(__NR_newfstatat, ksu_hook_newfstatat);
     ksu_register_syscall_hook(__NR_faccessat, ksu_hook_faccessat);
 
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+    // AArch32 equivalents. zygote of a 32-bit userspace calls setresuid32.
+    ksu_register_compat_syscall_hook(KSU_COMPAT_NR_setresuid32, ksu_hook_setresuid);
+    ksu_register_compat_syscall_hook(KSU_COMPAT_NR_execve, ksu_hook_execve);
+    ksu_register_compat_syscall_hook(KSU_COMPAT_NR_execveat, ksu_hook_execveat);
+    ksu_register_compat_syscall_hook(KSU_COMPAT_NR_fstatat64, ksu_hook_newfstatat);
+    ksu_register_compat_syscall_hook(KSU_COMPAT_NR_faccessat, ksu_hook_faccessat);
+#endif
+
 #ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
     ret = register_trace_prio_sys_enter(ksu_sys_enter_handler, NULL, INT_MIN);
 #ifndef CONFIG_KRETPROBES
@@ -174,6 +198,14 @@ void __exit ksu_syscall_hook_manager_exit(void)
     ksu_unregister_syscall_hook(__NR_execveat);
     ksu_unregister_syscall_hook(__NR_newfstatat);
     ksu_unregister_syscall_hook(__NR_faccessat);
+
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+    ksu_unregister_compat_syscall_hook(KSU_COMPAT_NR_setresuid32);
+    ksu_unregister_compat_syscall_hook(KSU_COMPAT_NR_execve);
+    ksu_unregister_compat_syscall_hook(KSU_COMPAT_NR_execveat);
+    ksu_unregister_compat_syscall_hook(KSU_COMPAT_NR_fstatat64);
+    ksu_unregister_compat_syscall_hook(KSU_COMPAT_NR_faccessat);
+#endif
 
     ksu_syscall_hook_exit();
 

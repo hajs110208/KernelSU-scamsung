@@ -112,6 +112,16 @@ jobs:
       pack_lkm: true
       pack_ksuinit: true
 
+  # 32-bit ARM userspace on an arm64 kernel (armv8l). The kernel is still arm64,
+  # so it embeds the same aarch64 LKM and ksuinit.
+  build-ksud-armv7:
+    needs: [build-lkm, build-ksuinit]
+    uses: ./.github/workflows/ksud.yml
+    with:
+      target: armv7-linux-androideabi
+      pack_lkm: true
+      pack_ksuinit: true
+
   build-manager:
     needs: [generate-key]
     if: always() && needs.generate-key.result == 'success'
@@ -203,8 +213,8 @@ jobs:
           path: "manager/app/build/outputs/mapping/release/"
 
   repack-manager:
-    needs: [build-manager, build-ksud, generate-key]
-    if: always() && needs.build-manager.result == 'success' && needs.build-ksud.result == 'success' && needs.generate-key.result == 'success'
+    needs: [build-manager, build-ksud, build-ksud-armv7, generate-key]
+    if: always() && needs.build-manager.result == 'success' && needs.build-ksud.result == 'success' && needs.build-ksud-armv7.result == 'success' && needs.generate-key.result == 'success'
     runs-on: ubuntu-latest
 
     steps:
@@ -234,6 +244,12 @@ jobs:
           name: ksud-aarch64-linux-android
           path: artifacts/ksud-aarch64-linux-android
 
+      - name: Download armv7 ksud
+        uses: actions/download-artifact@v8
+        with:
+          name: ksud-armv7-linux-androideabi
+          path: artifacts/ksud-armv7-linux-androideabi
+
       - name: Place manager apk and ksud artifacts
         run: |
           # Keep every built manager apk (official + spoofed package name)
@@ -245,6 +261,11 @@ jobs:
           ARM64_KSUD=$(find artifacts/ksud-aarch64-linux-android -type f -name ksud | head -n 1)
           test -n "$ARM64_KSUD"
           cp -f "$ARM64_KSUD" target/aarch64-linux-android/release/ksud
+
+          mkdir -p target/armv7-linux-androideabi/release
+          ARMV7_KSUD=$(find artifacts/ksud-armv7-linux-androideabi -type f -name ksud | head -n 1)
+          test -n "$ARMV7_KSUD"
+          cp -f "$ARMV7_KSUD" target/armv7-linux-androideabi/release/ksud
 
       - name: Prepare signing inputs
         if: ${{ github.event_name == 'pull_request' || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) || github.ref_type == 'tag' }}
@@ -285,6 +306,7 @@ jobs:
               -b release \
               -t release \
               -a arm64-v8a \
+              -a armeabi-v7a \
               -K "$SIGN_KEYSTORE_FILE" \
               -A "$SIGN_KEY_ALIAS" \
               -P "$SIGN_KEYSTORE_PASSWORD" \

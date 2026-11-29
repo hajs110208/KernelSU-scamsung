@@ -26,6 +26,22 @@
 // https://cs.android.com/android/kernel/superproject/+/common-android-mainline:common/scripts/syscall.tbl;l=104;drc=b36d4b6aa88ef039647228b98c59a875e92f8c8e
 #define SYS_FSTAT_SYMBOL "__arm64_sys_newfstat"
 
+#ifdef CONFIG_COMPAT
+/*
+ * AArch32 (EABI) syscall numbers and registers, for 32-bit userspace running on an
+ * arm64 kernel (`uname -m` reports armv8l). These differ from the native arm64 ones.
+ */
+#define KSU_COMPAT_NR_read 3
+#define KSU_COMPAT_NR_execve 11
+#define KSU_COMPAT_NR_reboot 88
+#define KSU_COMPAT_NR_setresuid32 208
+#define KSU_COMPAT_NR_fstatat64 327
+#define KSU_COMPAT_NR_faccessat 334
+#define KSU_COMPAT_NR_execveat 387
+/* AArch32 keeps the syscall number in r7 (x8 is not used by the compat ABI) */
+#define __PT_COMPAT_ORIG_SYSCALL_REG regs[7]
+#endif
+
 #elif defined(__x86_64__)
 
 #define __PT_PARM1_REG di

@@ -63,3 +63,25 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
     }
 #endif
 }
+
+/*
+ * Allow a syscall in the seccomp action cache by its own number for each ABI:
+ * @native_nr for native tasks, @compat_nr for compat (AArch32) tasks. The numbers differ,
+ * so passing one number to ksu_seccomp_allow_cache() would allow an unrelated compat syscall.
+ */
+void ksu_seccomp_allow_cache_abi(struct seccomp_filter *filter, int native_nr, int compat_nr)
+{
+    if (!filter) {
+        return;
+    }
+
+    if (native_nr >= 0 && native_nr < SECCOMP_ARCH_NATIVE_NR) {
+        set_bit(native_nr, filter->cache.allow_native);
+    }
+
+#ifdef SECCOMP_ARCH_COMPAT
+    if (compat_nr >= 0 && compat_nr < SECCOMP_ARCH_COMPAT_NR) {
+        set_bit(compat_nr, filter->cache.allow_compat);
+    }
+#endif
+}

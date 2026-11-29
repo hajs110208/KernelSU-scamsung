@@ -13,6 +13,12 @@
 syscall_fn_t *ksu_syscall_table = NULL;
 int ksu_dispatcher_nr = -1;
 
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+syscall_fn_t *ksu_compat_syscall_table = NULL;
+int ksu_compat_dispatcher_nr = -1;
+static ksu_syscall_hook_fn compat_syscall_hooks[__NR_compat_syscalls];
+#endif
+
 // Hook registration table — read with READ_ONCE from tracepoint/dispatcher
 // context, written with WRITE_ONCE from init/exit context.
 static ksu_syscall_hook_fn syscall_hooks[__NR_syscalls];
@@ -20,25 +26,26 @@ static ksu_syscall_hook_fn syscall_hooks[__NR_syscalls];
 // Track all hooked syscall entries for restoration.
 // Protected by hooked_entries_lock.
 struct syscall_hook_entry {
+    syscall_fn_t *table; // the syscall table (native or compat) that was patched
     int nr;
     syscall_fn_t orig;
 };
 
 static DEFINE_MUTEX(hooked_entries_lock);
+// native: dispatcher + read + fstat, compat: dispatcher + read
 static struct syscall_hook_entry hooked_entries[16];
 static int hooked_count = 0;
 
-static int patch_syscall_table(int nr, syscall_fn_t fn)
+static int patch_syscall_table(syscall_fn_t *table, int nr_max, int nr, syscall_fn_t fn)
 {
-    if (ksu_syscall_table == NULL)
+    if (table == NULL)
         return -ENOENT;
-    if (nr < 0 || nr >= __NR_syscalls)
+    if (nr < 0 || nr >= nr_max)
         return -EINVAL;
 
-    pr_info("patch syscall %d, 0x%lx -> 0x%lx\n", nr, (unsigned long)READ_ONCE(ksu_syscall_table[nr]),
-            (unsigned long)fn);
+    pr_info("patch syscall %d, 0x%lx -> 0x%lx\n", nr, (unsigned long)READ_ONCE(table[nr]), (unsigned long)fn);
 
-    if (ksu_patch_text(&ksu_syscall_table[nr], &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
+    if (ksu_patch_text(&table[nr], &fn, sizeof(fn), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
         pr_err("patch syscall %d failed\n", nr);
         return -EIO;
     }
@@ -46,20 +53,20 @@ static int patch_syscall_table(int nr, syscall_fn_t fn)
     return 0;
 }
 
-// Direct syscall table patching: overwrite syscall_table[nr] with fn,
+// Direct syscall table patching: overwrite table[nr] with fn,
 // save original to *old, and record for restoration at module exit.
-void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
+static void syscall_table_hook(syscall_fn_t *table, int nr_max, int nr, syscall_fn_t fn, syscall_fn_t *old)
 {
-    if (ksu_syscall_table == NULL)
+    if (table == NULL)
         return;
-    if (nr < 0 || nr >= __NR_syscalls) {
+    if (nr < 0 || nr >= nr_max) {
         pr_info("invalid nr: %d\n", nr);
         return;
     }
 
     mutex_lock(&hooked_entries_lock);
 
-    syscall_fn_t orig = READ_ONCE(ksu_syscall_table[nr]);
+    syscall_fn_t orig = READ_ONCE(table[nr]);
     if (old)
         *old = orig;
 
@@ -67,13 +74,14 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
     int i;
     bool found = false;
     for (i = 0; i < hooked_count; i++) {
-        if (hooked_entries[i].nr == nr) {
+        if (hooked_entries[i].table == table && hooked_entries[i].nr == nr) {
             found = true;
             break;
         }
     }
     if (!found) {
         if (hooked_count < ARRAY_SIZE(hooked_entries)) {
+            hooked_entries[hooked_count].table = table;
             hooked_entries[hooked_count].nr = nr;
             hooked_entries[hooked_count].orig = orig;
             hooked_count++;
@@ -82,26 +90,26 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
         }
     }
 
-    patch_syscall_table(nr, fn);
+    patch_syscall_table(table, nr_max, nr, fn);
 
     mutex_unlock(&hooked_entries_lock);
 }
 
-// Restore syscall_table[nr] to its original value and remove from tracking list.
-void ksu_syscall_table_unhook(int nr)
+// Restore table[nr] to its original value and remove from tracking list.
+static void syscall_table_unhook(syscall_fn_t *table, int nr_max, int nr)
 {
     int i;
 
-    if (ksu_syscall_table == NULL)
+    if (table == NULL)
         return;
-    if (nr < 0 || nr >= __NR_syscalls)
+    if (nr < 0 || nr >= nr_max)
         return;
 
     mutex_lock(&hooked_entries_lock);
 
     for (i = 0; i < hooked_count; i++) {
-        if (hooked_entries[i].nr == nr) {
-            patch_syscall_table(nr, hooked_entries[i].orig);
+        if (hooked_entries[i].table == table && hooked_entries[i].nr == nr) {
+            patch_syscall_table(table, nr_max, nr, hooked_entries[i].orig);
             // Remove entry by swapping with last
             hooked_entries[i] = hooked_entries[--hooked_count];
             mutex_unlock(&hooked_entries_lock);
@@ -114,12 +122,22 @@ void ksu_syscall_table_unhook(int nr)
     pr_warn("syscall %d not found in hooked entries\n", nr);
 }
 
-static int __init ksu_find_ni_syscall_slots(int *out_slots, int max_slots)
+void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
+{
+    syscall_table_hook(ksu_syscall_table, __NR_syscalls, nr, fn, old);
+}
+
+void ksu_syscall_table_unhook(int nr)
+{
+    syscall_table_unhook(ksu_syscall_table, __NR_syscalls, nr);
+}
+
+static int __init find_ni_syscall_slots(syscall_fn_t *table, int nr_max, int *out_slots, int max_slots)
 {
     unsigned long ni_syscall;
     int i, count = 0;
 
-    if (!ksu_syscall_table || max_slots <= 0)
+    if (!table || max_slots <= 0)
         return 0;
 
     ni_syscall = (unsigned long)ksu_resolve_symbol_for_functable_hook("__arm64_sys_ni_syscall");
@@ -129,14 +147,19 @@ static int __init ksu_find_ni_syscall_slots(int *out_slots, int max_slots)
     if (!ni_syscall)
         return 0;
 
-    for (i = 0; i < __NR_syscalls && count < max_slots; i++) {
-        if ((unsigned long)ksu_syscall_table[i] == ni_syscall) {
+    for (i = 0; i < nr_max && count < max_slots; i++) {
+        if ((unsigned long)table[i] == ni_syscall) {
             out_slots[count++] = i;
             pr_info("ni_syscall %d: %d\n", count, i);
         }
     }
 
     return count;
+}
+
+static int __init ksu_find_ni_syscall_slots(int *out_slots, int max_slots)
+{
+    return find_ni_syscall_slots(ksu_syscall_table, __NR_syscalls, out_slots, max_slots);
 }
 
 // Unified dispatcher: reads original NR from x8, dispatches to handler.
@@ -197,6 +220,93 @@ bool ksu_has_syscall_hook(int nr)
     return READ_ONCE(syscall_hooks[nr]) != NULL;
 }
 
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+// Dispatcher for AArch32 tasks. The original syscall number is stashed in r7
+// (the register that carries the syscall number in the AArch32 ABI).
+static long __nocfi ksu_compat_syscall_dispatcher(const struct pt_regs *regs)
+{
+    if (regs->syscallno != ksu_compat_dispatcher_nr)
+        return -ENOSYS;
+
+    int orig_nr = (int)regs->__PT_COMPAT_ORIG_SYSCALL_REG;
+
+    if (regs->syscallno == orig_nr)
+        return -ENOSYS;
+
+    // Restore registers to original state before dispatching
+    ((struct pt_regs *)regs)->syscallno = orig_nr;
+    ((struct pt_regs *)regs)->__PT_COMPAT_ORIG_SYSCALL_REG = orig_nr;
+
+    if (likely(orig_nr >= 0 && orig_nr < __NR_compat_syscalls)) {
+        ksu_syscall_hook_fn fn = READ_ONCE(compat_syscall_hooks[orig_nr]);
+        if (likely(fn))
+            return fn(orig_nr, regs);
+    }
+
+    return -ENOSYS;
+}
+
+int ksu_register_compat_syscall_hook(int nr, ksu_syscall_hook_fn fn)
+{
+    if (nr < 0 || nr >= __NR_compat_syscalls)
+        return -EINVAL;
+    if (READ_ONCE(compat_syscall_hooks[nr])) {
+        pr_warn("compat syscall hook for nr=%d already registered, skip\n", nr);
+        return -EEXIST;
+    }
+    WRITE_ONCE(compat_syscall_hooks[nr], fn);
+    pr_info("registered compat syscall hook for nr=%d\n", nr);
+    return 0;
+}
+
+void ksu_unregister_compat_syscall_hook(int nr)
+{
+    if (nr < 0 || nr >= __NR_compat_syscalls)
+        return;
+    WRITE_ONCE(compat_syscall_hooks[nr], NULL);
+    pr_info("unregistered compat syscall hook for nr=%d\n", nr);
+}
+
+bool ksu_has_compat_syscall_hook(int nr)
+{
+    if (nr < 0 || nr >= __NR_compat_syscalls)
+        return false;
+    return READ_ONCE(compat_syscall_hooks[nr]) != NULL;
+}
+
+void ksu_compat_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old)
+{
+    syscall_table_hook(ksu_compat_syscall_table, __NR_compat_syscalls, nr, fn, old);
+}
+
+void ksu_compat_syscall_table_unhook(int nr)
+{
+    syscall_table_unhook(ksu_compat_syscall_table, __NR_compat_syscalls, nr);
+}
+
+static void __init ksu_compat_syscall_hook_init(void)
+{
+    int ni_slot;
+
+    memset(compat_syscall_hooks, 0, sizeof(compat_syscall_hooks));
+
+    ksu_compat_syscall_table = (syscall_fn_t *)ksu_resolve_symbol_for_functable_hook("compat_sys_call_table");
+    pr_info("compat_sys_call_table=0x%lx", (unsigned long)ksu_compat_syscall_table);
+
+    if (!ksu_compat_syscall_table)
+        return;
+
+    if (find_ni_syscall_slots(ksu_compat_syscall_table, __NR_compat_syscalls, &ni_slot, 1) < 1) {
+        pr_err("failed to find ni_syscall slot for compat dispatcher\n");
+        return;
+    }
+
+    ksu_compat_dispatcher_nr = ni_slot;
+    ksu_compat_syscall_table_hook(ksu_compat_dispatcher_nr, (syscall_fn_t)ksu_compat_syscall_dispatcher, NULL);
+    pr_info("compat dispatcher installed at slot %d\n", ksu_compat_dispatcher_nr);
+}
+#endif /* KSU_COMPAT_SYSCALL_HOOK */
+
 void __init ksu_syscall_hook_init(void)
 {
     int ni_slot;
@@ -218,6 +328,10 @@ void __init ksu_syscall_hook_init(void)
     ksu_dispatcher_nr = ni_slot;
     ksu_syscall_table_hook(ksu_dispatcher_nr, (syscall_fn_t)ksu_syscall_dispatcher, NULL);
     pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
+
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+    ksu_compat_syscall_hook_init();
+#endif
 }
 
 void __exit ksu_syscall_hook_exit(void)
@@ -235,7 +349,7 @@ void __exit ksu_syscall_hook_exit(void)
         syscall_fn_t orig = hooked_entries[i].orig;
 
         pr_info("restore syscall %d to 0x%lx\n", nr, (unsigned long)orig);
-        if (ksu_patch_text(&ksu_syscall_table[nr], &orig, sizeof(orig), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
+        if (ksu_patch_text(&hooked_entries[i].table[nr], &orig, sizeof(orig), KSU_PATCH_TEXT_FLUSH_DCACHE)) {
             pr_err("restore syscall %d failed\n", nr);
         }
     }
@@ -249,6 +363,10 @@ clear_state:
     // dispatches will occur.
     memset(syscall_hooks, 0, sizeof(syscall_hooks));
     ksu_dispatcher_nr = -1;
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+    memset(compat_syscall_hooks, 0, sizeof(compat_syscall_hooks));
+    ksu_compat_dispatcher_nr = -1;
+#endif
 
     pr_info("all syscall hooks restored\n");
 }

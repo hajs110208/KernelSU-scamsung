@@ -1,6 +1,16 @@
 #ifndef __KSU_H_KSU_SYSCALL_HOOK
 #define __KSU_H_KSU_SYSCALL_HOOK
 #include <asm/syscall.h>
+#include "arch.h"
+
+#if defined(__aarch64__) && defined(CONFIG_COMPAT)
+#include <asm/unistd.h>
+#include <linux/compat.h>
+/* 32-bit (AArch32) userspace on an arm64 kernel has its own syscall table and dispatcher */
+#ifdef __NR_compat_syscalls
+#define KSU_COMPAT_SYSCALL_HOOK 1
+#endif
+#endif
 
 #if defined(__x86_64__)
 typedef sys_call_ptr_t syscall_fn_t;
@@ -46,6 +56,30 @@ void ksu_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old);
 // Use this to cleanly undo a direct hook when it is no longer needed
 // (e.g. ksud unhooking __NR_read after init.rc injection is done).
 void ksu_syscall_table_unhook(int nr);
+
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+extern syscall_fn_t *ksu_compat_syscall_table;
+
+// Dispatcher slot number in the compat syscall table
+extern int ksu_compat_dispatcher_nr;
+
+// Same as the functions above, for AArch32 tasks. @nr is a compat syscall number.
+int ksu_register_compat_syscall_hook(int nr, ksu_syscall_hook_fn fn);
+void ksu_unregister_compat_syscall_hook(int nr);
+bool ksu_has_compat_syscall_hook(int nr);
+void ksu_compat_syscall_table_hook(int nr, syscall_fn_t fn, syscall_fn_t *old);
+void ksu_compat_syscall_table_unhook(int nr);
+
+// Call the original syscall @nr of the syscall table that matches the current task's ABI
+#define ksu_call_orig_syscall(nr, regs) \
+    (is_compat_task() ? ksu_compat_syscall_table[(nr)](regs) : ksu_syscall_table[(nr)](regs))
+#define ksu_orig_execveat_nr() (is_compat_task() ? KSU_COMPAT_NR_execveat : __NR_execveat)
+#endif
+
+#ifndef ksu_call_orig_syscall
+#define ksu_call_orig_syscall(nr, regs) (ksu_syscall_table[(nr)](regs))
+#define ksu_orig_execveat_nr() (__NR_execveat)
+#endif
 
 void ksu_syscall_hook_init(void);
 void ksu_syscall_hook_exit(void);
