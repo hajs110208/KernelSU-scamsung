@@ -218,8 +218,7 @@ jobs:
       needs.build-manager.result == 'success' &&
       needs.build-ksud.result == 'success' &&
       needs.build-ksud-armv7.result == 'success' &&
-      needs.generate-key.result == 'success' &&
-      true
+      needs.generate-key.result == 'success'
     runs-on: ubuntu-latest
 
     steps:
