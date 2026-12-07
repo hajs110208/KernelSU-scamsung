@@ -66,6 +66,13 @@ jobs:
         else
           source .github/scripts/setup-rust-build.sh ${{ inputs.target }} 26
           cargo build --target "$TRIPLE" --release --manifest-path ./userspace/ksud/Cargo.toml
+
+    - name: Verify ARMv7 ksud ELF
+      if: ${{ inputs.target == 'armv7-linux-androideabi' }}
+      run: |
+        KSUD=target/armv7-linux-androideabi/release/ksud
+        readelf -h "$KSUD" | grep -q 'Class:.*ELF32'
+        readelf -h "$KSUD" | grep -q 'Machine:.*ARM'
         fi
 
     - name: Upload ksud artifact
