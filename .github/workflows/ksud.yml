@@ -60,20 +60,23 @@ jobs:
         if [ "${{ github.event_name }}" = "pull_request" ]; then
           export KSU_PACKAGE_NAME="me.weishu.kernelsu.pr"
         fi
-        if [ "${{ inputs.target }}" = riscv64-linux-android ]; then
+
+        if [ "${{ inputs.target }}" = "riscv64-linux-android" ]; then
           source .github/scripts/setup-rust-build.sh riscv64-linux-android 35
           cargo +nightly-2026-09-23 build --config .github/riscv64-cargo.toml -Z build-std=std,panic_abort --target "$TRIPLE" --release --manifest-path ./userspace/ksud/Cargo.toml
         else
-          source .github/scripts/setup-rust-build.sh ${{ inputs.target }} 26
+          source .github/scripts/setup-rust-build.sh "${{ inputs.target }}" 26
           cargo build --target "$TRIPLE" --release --manifest-path ./userspace/ksud/Cargo.toml
+        fi
 
     - name: Verify ARMv7 ksud ELF
       if: ${{ inputs.target == 'armv7-linux-androideabi' }}
       run: |
+        set -euo pipefail
         KSUD=target/armv7-linux-androideabi/release/ksud
+        test -s "$KSUD"
         readelf -h "$KSUD" | grep -q 'Class:.*ELF32'
         readelf -h "$KSUD" | grep -q 'Machine:.*ARM'
-        fi
 
     - name: Upload ksud artifact
       uses: actions/upload-artifact@v7
