@@ -214,7 +214,15 @@ jobs:
 
   repack-manager:
     needs: [build-manager, build-ksud, build-ksud-armv7, generate-key]
-    if: always() && needs.build-manager.result == 'success' && needs.build-ksud.result == 'success' && needs.build-ksud-armv7.result == 'success' && needs.generate-key.result == 'success'
+    if: >-
+      always() &&
+      needs.build-manager.result == 'success' &&
+      needs.build-ksud.result == 'success' &&
+      needs.build-ksud-armv7.result == 'success' &&
+      needs.generate-key.result == 'success' &&
+      (github.event_name == 'pull_request' ||
+       (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+       github.ref_type == 'tag')
     runs-on: ubuntu-latest
 
     steps:
