@@ -12,6 +12,7 @@
 #include <linux/uaccess.h>
 #include <linux/uidgid.h>
 
+#include "arch.h"
 #include "policy/allowlist.h"
 #include "hook/setuid_hook.h"
 #include "klog.h" // IWYU pragma: keep
@@ -21,6 +22,13 @@
 #include "hook/tp_marker.h"
 #include "feature/kernel_umount.h"
 
+// reboot is the syscall used to install the driver fd, its number differs between native and compat tasks
+#if defined(__aarch64__) && defined(CONFIG_COMPAT)
+#define KSU_COMPAT_NR_REBOOT KSU_COMPAT_NR_reboot
+#else
+#define KSU_COMPAT_NR_REBOOT __NR_reboot
+#endif
+
 int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
 {
     // we rely on the fact that zygote always call setresuid(3) with same uids
@@ -29,7 +37,7 @@ int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
 
     if (unlikely(is_uid_manager(new_uid))) {
         spin_lock_irq(&current->sighand->siglock);
-        ksu_seccomp_allow_cache(current->seccomp.filter, __NR_reboot);
+        ksu_seccomp_allow_cache_abi(current->seccomp.filter, __NR_reboot, KSU_COMPAT_NR_REBOOT);
         ksu_set_task_tracepoint_flag(current);
         spin_unlock_irq(&current->sighand->siglock);
 
@@ -41,7 +49,7 @@ int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
     if (ksu_is_allow_uid_for_current(new_uid)) {
         if (current->seccomp.mode == SECCOMP_MODE_FILTER && current->seccomp.filter) {
             spin_lock_irq(&current->sighand->siglock);
-            ksu_seccomp_allow_cache(current->seccomp.filter, __NR_reboot);
+            ksu_seccomp_allow_cache_abi(current->seccomp.filter, __NR_reboot, KSU_COMPAT_NR_REBOOT);
             spin_unlock_irq(&current->sighand->siglock);
         }
         ksu_set_task_tracepoint_flag(current);

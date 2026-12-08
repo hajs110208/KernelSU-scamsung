@@ -9,6 +9,7 @@
 #include <linux/ptrace.h>
 #include <linux/static_key.h>
 #include <linux/slab.h>
+#include <linux/compat.h>
 
 #include "adb_root.h"
 #include "arch.h"
@@ -159,6 +160,11 @@ out_release_env_p:
 
 static long do_ksu_adb_root_handle_execve(const char __user *filename_user, struct pt_regs *regs, unsigned long *envp_p)
 {
+    // The envp handling and libadbroot.so are 64-bit only, a 32-bit (AArch32) adbd is not supported
+    if (unlikely(is_compat_task())) {
+        return 0;
+    }
+
     if (likely(is_exec_adbd(filename_user) != 1)) {
         return 0;
     }
