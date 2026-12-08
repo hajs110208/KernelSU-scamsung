@@ -1,0 +1,112 @@
+name: Build Kernel - ChromeOS ARCVM
+
+on:
+  workflow_call:
+    inputs:
+      expected_size:
+        description: 'expected signature size'
+        required: false
+        default: ''
+        type: string
+      expected_hash:
+        description: 'expected signature hash'
+        required: false
+        default: ''
+        type: string
+  workflow_dispatch:
+
+jobs:
+  build-arcvm-kernel:
+    name: Build ARCVM x86_64 kernel (android12-5.10 GKI)
+    runs-on: ubuntu-22.04
+    env:
+      MANIFEST_BRANCH: common-android12-5.10-arcvm-gki-base
+      DEFCONFIG_NAME: x86_64_arcvm_defconfig
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout KernelSU
+        uses: actions/checkout@v7
+        with:
+          path: KernelSU
+          fetch-depth: 0
+
+      - name: Sync kernel source
+        run: |
+          mkdir -p "$HOME/.bin" android-kernel
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/.bin/repo"
+          chmod +x "$HOME/.bin/repo"
+          git config --global user.name "KernelSUBot"
+          git config --global user.email "bot@kernelsu.org"
+          git config --global color.ui false
+
+          cd android-kernel
+          "$HOME/.bin/repo" init --depth=1 -u https://android.googlesource.com/kernel/manifest -b "$MANIFEST_BRANCH"
+          "$HOME/.bin/repo" sync -c -j"$(nproc)" --no-tags --fail-fast
+          df -h
+
+      - name: Setup KernelSU
+        working-directory: android-kernel/common
+        run: |
+          ln -s "$GITHUB_WORKSPACE/KernelSU/kernel" drivers/kernelsu
+          printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
+          sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+
+          # KernelSU refuses to build on x86_64 without X86_FEATURE_INDIRECT_SAFE.
+          # This 5.10 tree still dispatches syscalls through sys_call_table, so
+          # declare it safe. Fail here if the dispatcher ever changes.
+          # Do not use CONFIG_KSU_X86_PATCH_SYSCALL_DISPATCHER instead: its
+          # do_syscall_64 replacement does not match the 5.10 signature.
+          grep -qF 'regs->ax = sys_call_table[nr](regs);' arch/x86/entry/common.c
+          printf '\n#define X86_FEATURE_INDIRECT_SAFE X86_FEATURE_FPU\n' >> arch/x86/include/asm/cpufeatures.h
+
+          # Build with the ARCVM defconfig instead of gki_defconfig
+          sed -i "s/^DEFCONFIG=gki_defconfig$/DEFCONFIG=$DEFCONFIG_NAME/" build.config.gki
+          sed -i 's/check_defconfig//' build.config.gki
+          grep -qx "DEFCONFIG=$DEFCONFIG_NAME" build.config.gki
+
+          # Keep the kernel release string free of "-dirty"
+          git add -A
+          git commit -q -m "Add KernelSU"
+
+      - name: Build kernel
+        working-directory: android-kernel
+        env:
+          EXPECTED_SIZE: ${{ inputs.expected_size }}
+          EXPECTED_HASH: ${{ inputs.expected_hash }}
+        run: |
+          # Only export non-empty values, empty ones would override the Kbuild defaults
+          if [ -n "$EXPECTED_SIZE" ]; then
+            export KSU_EXPECTED_SIZE="$EXPECTED_SIZE"
+          fi
+          if [ -n "$EXPECTED_HASH" ]; then
+            export KSU_EXPECTED_HASH="$EXPECTED_HASH"
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            export KSU_IS_PR_BUILD=1
+          fi
+
+          LTO=thin BUILD_CONFIG=common/build.config.gki.x86_64 DIST_DIR="$GITHUB_WORKSPACE/dist" build/build.sh
+
+      - name: Prepare artifact
+        run: |
+          # Make sure KernelSU really got linked into the image
+          grep -w kernelsu_init dist/System.map
+
+          VERSION=$(make -s -C android-kernel/common kernelversion)
+          echo "ARCVM kernel version: $VERSION"
+          echo "KERNEL_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+          mkdir out
+          cp dist/bzImage out/
+
+      - name: Upload kernel artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: kernel-ARCVM-x86_64-android12-${{ env.KERNEL_VERSION }}
+          path: out/bzImage
+          if-no-files-found: error
