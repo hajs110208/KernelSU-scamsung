@@ -21,6 +21,7 @@ on:
 
 permissions:
   checks: write
+  contents: read
 
 jobs:
   format:
