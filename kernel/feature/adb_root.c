@@ -161,7 +161,7 @@ out_release_env_p:
 static long do_ksu_adb_root_handle_execve(const char __user *filename_user, struct pt_regs *regs, unsigned long *envp_p)
 {
     // The envp handling and libadbroot.so are 64-bit only, a 32-bit (AArch32) adbd is not supported
-    if (unlikely(is_compat_task())) {
+    if (unlikely(in_compat_syscall())) {
         return 0;
     }
 
