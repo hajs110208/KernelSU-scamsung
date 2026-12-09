@@ -64,6 +64,13 @@ jobs:
           grep -qF 'regs->ax = sys_call_table[nr](regs);' arch/x86/entry/common.c
           printf '\n#define X86_FEATURE_INDIRECT_SAFE X86_FEATURE_FPU\n' >> arch/x86/include/asm/cpufeatures.h
 
+          # KernelSU redirects syscalls by rewriting the number in the sys_enter
+          # tracepoint, but 5.10 ignores that change. Without this backport none
+          # of the syscall hooks (execve, setresuid, ...) ever run.
+          # https://github.com/torvalds/linux/commit/fb13b11d53875e28e7fbf0c26b288e4ea676aa9f
+          perl -0pi -e 's/\tif \(unlikely\(ti_work & _TIF_SYSCALL_TRACEPOINT\)\)\n\t\ttrace_sys_enter\(regs, syscall\);\n/\tif (unlikely(ti_work & _TIF_SYSCALL_TRACEPOINT)) {\n\t\ttrace_sys_enter(regs, syscall);\n\t\tsyscall = syscall_get_nr(current, regs);\n\t}\n/' kernel/entry/common.c
+          grep -A1 -F 'trace_sys_enter(regs, syscall);' kernel/entry/common.c | grep -qF 'syscall = syscall_get_nr(current, regs);'
+
           # Build with the ARCVM defconfig instead of gki_defconfig
           sed -i "s/^DEFCONFIG=gki_defconfig$/DEFCONFIG=$DEFCONFIG_NAME/" build.config.gki
           sed -i 's/check_defconfig//' build.config.gki
