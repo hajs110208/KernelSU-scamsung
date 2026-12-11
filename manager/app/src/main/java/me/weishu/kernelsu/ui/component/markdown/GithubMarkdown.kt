@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.text.Html
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
@@ -17,8 +18,13 @@ import android.widget.FrameLayout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
@@ -111,6 +117,24 @@ fun GithubMarkdown(
     val rendered = remember(content, isMarkdown) {
         if (isMarkdown) renderer.render(parser.parse(content)) else content
     }
+
+    // Some devices (e.g. Wear OS) ship no WebView and creating one throws, show plain text there.
+    var webViewUnavailable by remember { mutableStateOf(false) }
+    if (webViewUnavailable) {
+        val text = remember(rendered) {
+            Html.fromHtml(rendered, Html.FROM_HTML_MODE_COMPACT).toString().replace("\uFFFC", "").trim()
+        }
+        LaunchedEffect(text) { onLoadingChange(false) }
+        Text(
+            text = text,
+            modifier = modifier.fillMaxWidth(),
+            color = when (LocalUiMode.current) {
+                UiMode.Material -> MaterialTheme.colorScheme.onSurface
+                UiMode.Miuix -> MiuixTheme.colorScheme.onSurface
+            },
+        )
+        return
+    }
     val styleContent = """
         :root {
             --background: ${Color.TRANSPARENT};
@@ -143,7 +167,14 @@ fun GithubMarkdown(
     AndroidView(
         factory = { context ->
             val frameLayout = FrameLayout(context)
-            val webView = EdgeAwareWebView(context).apply {
+            val createdWebView = try {
+                EdgeAwareWebView(context)
+            } catch (e: Throwable) {
+                Log.e("GithubMarkdown", "WebView is unavailable", e)
+                webViewUnavailable = true
+                return@AndroidView frameLayout
+            }
+            val webView = createdWebView.apply {
                 try {
                     setBackgroundColor(Color.TRANSPARENT)
                     isVerticalScrollBarEnabled = false
