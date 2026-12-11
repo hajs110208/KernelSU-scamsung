@@ -246,6 +246,19 @@ static long __nocfi ksu_compat_syscall_dispatcher(const struct pt_regs *regs)
     return -ENOSYS;
 }
 
+// Unimplemented entries of both syscall tables point at the same __arm64_sys_ni_syscall.
+// With Samsung RKP, ksu_patch_text() patches that function body instead of the table
+// slot, so both ABIs end up in one handler: installing a separate compat dispatcher
+// would replace the native one and every hooked 64-bit syscall would get -ENOSYS.
+// Install this single handler in both tables and pick the dispatcher by task ABI.
+static long __nocfi ksu_shared_syscall_dispatcher(const struct pt_regs *regs)
+{
+    if (is_compat_task())
+        return ksu_compat_syscall_dispatcher(regs);
+
+    return ksu_syscall_dispatcher(regs);
+}
+
 int ksu_register_compat_syscall_hook(int nr, ksu_syscall_hook_fn fn)
 {
     if (nr < 0 || nr >= __NR_compat_syscalls)
@@ -302,7 +315,7 @@ static void __init ksu_compat_syscall_hook_init(void)
     }
 
     ksu_compat_dispatcher_nr = ni_slot;
-    ksu_compat_syscall_table_hook(ksu_compat_dispatcher_nr, (syscall_fn_t)ksu_compat_syscall_dispatcher, NULL);
+    ksu_compat_syscall_table_hook(ksu_compat_dispatcher_nr, (syscall_fn_t)ksu_shared_syscall_dispatcher, NULL);
     pr_info("compat dispatcher installed at slot %d\n", ksu_compat_dispatcher_nr);
 }
 #endif /* KSU_COMPAT_SYSCALL_HOOK */
@@ -326,11 +339,13 @@ void __init ksu_syscall_hook_init(void)
     }
 
     ksu_dispatcher_nr = ni_slot;
+#ifdef KSU_COMPAT_SYSCALL_HOOK
+    ksu_syscall_table_hook(ksu_dispatcher_nr, (syscall_fn_t)ksu_shared_syscall_dispatcher, NULL);
+    pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
+    ksu_compat_syscall_hook_init();
+#else
     ksu_syscall_table_hook(ksu_dispatcher_nr, (syscall_fn_t)ksu_syscall_dispatcher, NULL);
     pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
-
-#ifdef KSU_COMPAT_SYSCALL_HOOK
-    ksu_compat_syscall_hook_init();
 #endif
 }
 
