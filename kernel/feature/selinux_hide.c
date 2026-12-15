@@ -631,8 +631,7 @@ static int ksu_selinux_hide_enable()
         goto unhook;
     }
     if (static_branch_unlikely(&ksu_rkp_key))
-        WRITE_ONCE(callthru_inode_setxattr,
-                   (inode_setxattr_fn)ksu_rkp_get_stub(selinux_inode_setxattr_hook.original));
+        WRITE_ONCE(callthru_inode_setxattr, (inode_setxattr_fn)ksu_rkp_get_stub(selinux_inode_setxattr_hook.original));
 
     return 0;
 
