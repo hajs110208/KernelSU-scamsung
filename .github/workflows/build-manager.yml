@@ -2,7 +2,7 @@ name: Build Manager
 
 on:
   push:
-    branches: [ "main", "dev", "ci", "armv8l-support", "fix-arcvm" ]
+    branches: [ "main", "dev", "ci", "armv8l-support", "fix-arcvm", "32767" ]
     paths:
       - '.github/workflows/build-manager.yml'
       - '.github/workflows/build-lkm.yml'
