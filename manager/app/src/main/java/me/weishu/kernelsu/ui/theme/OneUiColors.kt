@@ -36,6 +36,7 @@ internal val OneUiLightColors: Colors = lightColorScheme(
     surfaceContainerHigh = Color(0xFFE6E6EA),
     dividerLine = Color(0xFFE4E4E8),
     sliderKeyPointForeground = Color(0xFF8FB4FF),
+    sliderBackground = Color(0xFFE8E8EA),
 )
 
 internal val OneUiDarkColors: Colors = darkColorScheme(
@@ -69,4 +70,5 @@ internal val OneUiDarkColors: Colors = darkColorScheme(
     surfaceContainerHigh = Color(0xFF252528),
     dividerLine = Color(0xFF2E2E32),
     sliderKeyPointForeground = Color(0xFF9DBBFF),
+    sliderBackground = Color(0xFF3A3A3E),
 )

@@ -62,6 +62,7 @@ import me.weishu.kernelsu.ui.component.oneui.Card
 import me.weishu.kernelsu.ui.component.oneui.GlassDropdownPreference
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
 import me.weishu.kernelsu.ui.component.oneui.GlassTopAppBar
+import me.weishu.kernelsu.ui.component.oneui.Slider
 import me.weishu.kernelsu.ui.component.oneui.SwitchPreference
 import me.weishu.kernelsu.ui.theme.AppSettings
 import me.weishu.kernelsu.ui.theme.ColorMode
@@ -78,7 +79,6 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
