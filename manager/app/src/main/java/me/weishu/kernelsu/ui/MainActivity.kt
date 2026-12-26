@@ -307,7 +307,7 @@ class MainActivity : ComponentActivity() {
                             navDisplay()
                         }
 
-                        UiMode.Miuix -> {
+                        UiMode.Miuix, UiMode.OneUi -> {
                             val pageBackdrop = rememberBlurBackdrop(uiState.enableBlur)
                             Scaffold {
                                 CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
@@ -352,7 +352,7 @@ fun MainScreen(
     val useNavigationRail = useNavigationRail(enableFloatingBottomBar)
     val uiMode = LocalUiMode.current
     val isFullFeatured = Natives.isFullFeatured()
-    val glassRailState = if (useNavigationRail && uiMode == UiMode.Miuix && isFullFeatured) {
+    val glassRailState = if (useNavigationRail && uiMode.usesMiuixScreens && isFullFeatured) {
         rememberMiuixNavigationRailState()
     } else {
         null
@@ -428,7 +428,7 @@ fun MainScreen(
     }
     val surfaceColor = when (uiMode) {
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
-        UiMode.Miuix -> MiuixTheme.colorScheme.surface
+        UiMode.Miuix, UiMode.OneUi -> MiuixTheme.colorScheme.surface
     }
     val blurBackdrop = rememberBlurBackdrop(uiMode == UiMode.Miuix && enableBlur && !useNavigationRail && !enableFloatingBottomBar)
 
@@ -458,7 +458,7 @@ fun MainScreen(
             Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
                 HorizontalPager(
                     modifier = Modifier
-                        .then(if (uiMode == UiMode.Miuix) Modifier.focusRestorer() else Modifier)
+                        .then(if (uiMode.usesMiuixScreens) Modifier.focusRestorer() else Modifier)
                         .pagerGestureOverride(
                             pagerState = mainPagerState.pagerState,
                             flingBehavior = pagerFlingBehavior,
@@ -516,7 +516,7 @@ fun MainScreen(
                     }
                 }
 
-                UiMode.Miuix -> Scaffold(popupHost = {}) { _ ->
+                UiMode.Miuix, UiMode.OneUi -> Scaffold(popupHost = {}) { _ ->
                     if (glassRailState != null) {
                         NavigationRailMiuix(navigationBadge, glassRailState) { pagerContent(navBarBottomPadding) }
                     } else {
@@ -546,7 +546,7 @@ fun MainScreen(
                     pagerContent(innerPadding.calculateBottomPadding())
                 }
 
-                UiMode.Miuix -> Scaffold(bottomBar = bottomBar, popupHost = {}) { innerPadding ->
+                UiMode.Miuix, UiMode.OneUi -> Scaffold(bottomBar = bottomBar, popupHost = {}) { innerPadding ->
                     pagerContent(innerPadding.calculateBottomPadding())
                 }
             }
@@ -575,7 +575,7 @@ private fun MainPagerPage(
     // Update preloaded pages at rest, before the next swipe can expose their old layout.
     val shouldFreeze = remember(freeze) { { freeze.value } }
     when (uiMode) {
-        UiMode.Miuix -> WithMiuixPageRailInsets(shouldFreeze, content)
+        UiMode.Miuix, UiMode.OneUi -> WithMiuixPageRailInsets(shouldFreeze, content)
         UiMode.Material -> Box(remember(shouldFreeze) { Modifier.keepPageWidthWhileFrozen(shouldFreeze) }) { content() }
     }
 }

@@ -23,6 +23,7 @@ import me.weishu.kernelsu.ui.component.dialog.ConfirmDialogVisualsImpl
 import me.weishu.kernelsu.ui.component.dialog.GlassConfirmDialog
 import me.weishu.kernelsu.ui.component.dialog.ModalGlassDialog
 import me.weishu.kernelsu.ui.component.dialog.dialogActionFocus
+import me.weishu.kernelsu.ui.component.oneui.ArrowPreference
 import me.weishu.kernelsu.ui.navigation3.LocalNavigator
 import me.weishu.kernelsu.ui.navigation3.Route
 import me.weishu.kernelsu.ui.screen.flash.FlashIt
@@ -36,7 +37,6 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.DeletedApps
 import top.yukonga.miuix.kmp.icon.symbol.RepairMode
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

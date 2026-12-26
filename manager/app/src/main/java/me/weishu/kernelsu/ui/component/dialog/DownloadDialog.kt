@@ -42,7 +42,7 @@ fun DownloadDialog(
     onDismiss: () -> Unit,
 ) {
     when (LocalUiMode.current) {
-        UiMode.Miuix -> DownloadDialogMiuix(show, onConfirm, onDismiss)
+        UiMode.Miuix, UiMode.OneUi -> DownloadDialogMiuix(show, onConfirm, onDismiss)
         UiMode.Material -> DownloadDialogMaterial(show, onConfirm, onDismiss)
     }
 }

@@ -27,7 +27,7 @@ object MonetColorsProvider {
     @Composable
     fun UpdateCss(materialColorScheme: ColorScheme? = null) {
         when (LocalUiMode.current) {
-            UiMode.Miuix -> UpdateCssMiuix()
+            UiMode.Miuix, UiMode.OneUi -> UpdateCssMiuix()
             UiMode.Material -> UpdateCssMaterial(materialColorScheme ?: MaterialTheme.colorScheme)
         }
     }

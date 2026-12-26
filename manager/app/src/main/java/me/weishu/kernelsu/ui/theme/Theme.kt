@@ -83,7 +83,7 @@ object ThemeController {
         val uiMode = repo.uiMode
         var colorModeValue = repo.themeMode
 
-        if (uiMode == "miuix") {
+        if (UiMode.fromValue(uiMode).usesMiuixScreens) {
             val miuixMonet = repo.miuixMonet
             val colorMode = ColorMode.fromValue(colorModeValue)
             colorModeValue = if (!miuixMonet && colorMode.isMonet) {
@@ -122,8 +122,9 @@ fun KernelSUTheme(
 ) {
 
     when (uiMode) {
-        UiMode.Miuix -> MiuixKernelSUTheme(
+        UiMode.Miuix, UiMode.OneUi -> MiuixKernelSUTheme(
             appSettings = appSettings,
+            oneUi = uiMode == UiMode.OneUi,
             content = content
         )
 

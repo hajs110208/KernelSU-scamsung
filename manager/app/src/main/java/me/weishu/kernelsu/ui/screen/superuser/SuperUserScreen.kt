@@ -80,7 +80,7 @@ fun SuperUserPager(
     )
 
     when (LocalUiMode.current) {
-        UiMode.Miuix -> SuperUserPagerMiuix(
+        UiMode.Miuix, UiMode.OneUi -> SuperUserPagerMiuix(
             uiState = uiState,
             actions = actions,
             bottomInnerPadding = bottomInnerPadding,
