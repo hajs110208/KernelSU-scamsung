@@ -1,0 +1,66 @@
+package me.weishu.kernelsu.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.theme.Colors
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
+
+internal val OneUiLightColors: Colors = lightColorScheme(
+    primary = Color(0xFF387AFF),
+    onPrimary = Color.White,
+    primaryVariant = Color(0xFF387AFF),
+    onPrimaryVariant = Color.White,
+    disabledPrimary = Color(0xFFC3D7FF),
+    disabledOnPrimary = Color(0xFFF7F9FF),
+    disabledPrimaryButton = Color(0xFFC3D7FF),
+    disabledOnPrimaryButton = Color(0xFFF7F9FF),
+    disabledPrimarySlider = Color(0xFFC3D7FF),
+    primaryContainer = Color(0xFF387AFF),
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFFC7C7CC),
+    onSecondary = Color.White,
+    tertiaryContainer = Color(0xFFE3ECFF),
+    onTertiaryContainer = Color(0xFF2264E6),
+    background = Color(0xFFF1F1F4),
+    onBackground = Color(0xFF010102),
+    onBackgroundVariant = Color(0xFF6B6B70),
+    surface = Color(0xFFF1F1F4),
+    onSurface = Color(0xFF010102),
+    onSurfaceVariantSummary = Color(0xFF6B6B70),
+    onSurfaceVariantActions = Color(0xFF8B8B90),
+    surfaceContainer = Color(0xFFFCFCFF),
+    onSurfaceContainer = Color(0xFF010102),
+    surfaceContainerHigh = Color(0xFFE6E6EA),
+    dividerLine = Color(0xFFE4E4E8),
+    sliderKeyPointForeground = Color(0xFF8FB4FF),
+)
+
+internal val OneUiDarkColors: Colors = darkColorScheme(
+    primary = Color(0xFF598DFF),
+    onPrimary = Color.White,
+    primaryVariant = Color(0xFF598DFF),
+    onPrimaryVariant = Color.White,
+    disabledPrimary = Color(0xFF253A66),
+    disabledOnPrimary = Color(0xFF7484A6),
+    disabledPrimaryButton = Color(0xFF253A66),
+    disabledOnPrimaryButton = Color(0xFF7484A6),
+    disabledPrimarySlider = Color(0xFF253A66),
+    primaryContainer = Color(0xFF598DFF),
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFF55555A),
+    onSecondary = Color(0xFFFAFAFF),
+    tertiaryContainer = Color(0xFF1C2A47),
+    onTertiaryContainer = Color(0xFF8FB1FF),
+    background = Color.Black,
+    onBackground = Color(0xFFFAFAFF),
+    onBackgroundVariant = Color(0xFF98989D),
+    surface = Color.Black,
+    onSurface = Color(0xFFFAFAFF),
+    onSurfaceVariantSummary = Color(0xFF98989D),
+    onSurfaceVariantActions = Color(0xFF7D7D82),
+    surfaceContainer = Color(0xFF17171A),
+    onSurfaceContainer = Color(0xFFFAFAFF),
+    surfaceContainerHigh = Color(0xFF252528),
+    dividerLine = Color(0xFF2E2E32),
+    sliderKeyPointForeground = Color(0xFF9DBBFF),
+)

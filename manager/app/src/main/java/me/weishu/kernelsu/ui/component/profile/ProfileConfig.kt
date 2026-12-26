@@ -15,7 +15,7 @@ fun AppProfileConfig(
     onProfileChange: (Natives.Profile) -> Unit,
 ) {
     when (LocalUiMode.current) {
-        UiMode.Miuix -> AppProfileConfigMiuix(
+        UiMode.Miuix, UiMode.OneUi -> AppProfileConfigMiuix(
             modifier = modifier,
             fixedName = fixedName,
             enabled = enabled,
@@ -41,7 +41,7 @@ fun RootProfileConfig(
     onProfileChange: (Natives.Profile) -> Unit,
 ) {
     when (LocalUiMode.current) {
-        UiMode.Miuix -> RootProfileConfigMiuix(
+        UiMode.Miuix, UiMode.OneUi -> RootProfileConfigMiuix(
             modifier = modifier,
             enabled = enabled,
             profile = profile,
@@ -66,7 +66,7 @@ fun TemplateConfig(
     onProfileChange: (Natives.Profile) -> Unit
 ) {
     when (LocalUiMode.current) {
-        UiMode.Miuix -> TemplateConfigMiuix(
+        UiMode.Miuix, UiMode.OneUi -> TemplateConfigMiuix(
             modifier = modifier,
             profile = profile,
             onViewTemplate = onViewTemplate,

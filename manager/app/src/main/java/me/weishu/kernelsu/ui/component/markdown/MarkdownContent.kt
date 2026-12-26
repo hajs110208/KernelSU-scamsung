@@ -28,12 +28,12 @@ fun MarkdownContent(
         content = content,
         baseUrl = restrictedBaseUrl,
         isMarkdown = isMarkdown,
-        modifier = if (uiMode == UiMode.Miuix) scroll.animateContentSize(tween(durationMillis = 300)) else scroll,
+        modifier = if (uiMode.usesMiuixScreens) scroll.animateContentSize(tween(durationMillis = 300)) else scroll,
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
             when (uiMode) {
                 UiMode.Material -> LoadingIndicator()
-                UiMode.Miuix -> InfiniteProgressIndicator()
+                UiMode.Miuix, UiMode.OneUi -> InfiniteProgressIndicator()
             }
         }
     }

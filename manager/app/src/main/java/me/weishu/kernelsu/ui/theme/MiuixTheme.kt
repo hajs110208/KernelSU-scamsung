@@ -22,6 +22,7 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 @Composable
 fun MiuixKernelSUTheme(
     appSettings: AppSettings,
+    oneUi: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -39,7 +40,11 @@ fun MiuixKernelSUTheme(
                     isAppearanceLightNavigationBars = !darkTheme
                 }
             }
-            val colors = MiuixTheme.colorScheme
+            val colors = when {
+                !oneUi || appSettings.colorMode.isMonet -> MiuixTheme.colorScheme
+                darkTheme -> OneUiDarkColors
+                else -> OneUiLightColors
+            }
             val pureBlack = appSettings.miuixPureBlack && appSettings.colorMode.isMonet && darkTheme
             MiuixTheme(colors = if (pureBlack) colors.withPureBlackBackground() else colors) {
                 MonetColorsProvider.UpdateCss()
