@@ -53,6 +53,7 @@ import me.weishu.kernelsu.ui.component.bottombar.miuixPageTopBarInsets
 import me.weishu.kernelsu.ui.component.dialog.rememberConfirmDialog
 import me.weishu.kernelsu.ui.component.miuix.WarningCard
 import me.weishu.kernelsu.ui.component.oneui.ArrowPreference
+import me.weishu.kernelsu.ui.component.oneui.BasicComponent
 import me.weishu.kernelsu.ui.component.oneui.Card
 import me.weishu.kernelsu.ui.component.oneui.GlassTopAppBar
 import me.weishu.kernelsu.ui.component.rebootlistpopup.RebootListPopupMiuix
@@ -63,7 +64,6 @@ import me.weishu.kernelsu.ui.util.module.LatestVersionInfo
 import me.weishu.kernelsu.ui.util.overScrollTopAppBar
 import me.weishu.kernelsu.ui.util.rememberBlurBackdrop
 import me.weishu.kernelsu.ui.util.shouldShowSplitPane
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults

@@ -37,7 +37,7 @@ fun Switch(
     }
 }
 
-/** Slim track with a thumb that almost fills it. */
+/** Compact track with a thumb that almost fills it. */
 @Composable
 private fun OneUiSwitch(
     checked: Boolean,
@@ -78,7 +78,7 @@ private fun OneUiSwitch(
                 },
             )
             .wrapContentSize()
-            .size(width = 44.dp, height = 24.dp),
+            .size(width = 32.dp, height = 20.dp),
     ) {
         drawRoundRect(color = track, cornerRadius = CornerRadius(size.height / 2))
         val radius = size.height / 2 - 2.dp.toPx()

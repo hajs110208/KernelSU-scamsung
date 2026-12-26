@@ -62,6 +62,7 @@ import me.weishu.kernelsu.ui.component.miuix.GlassMenuItem
 import me.weishu.kernelsu.ui.component.miuix.GlassMenuLayer
 import me.weishu.kernelsu.ui.component.miuix.GlassMenuState
 import me.weishu.kernelsu.ui.component.miuix.rememberGlassMenuState
+import me.weishu.kernelsu.ui.component.oneui.BasicComponent
 import me.weishu.kernelsu.ui.component.oneui.Card
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
 import me.weishu.kernelsu.ui.component.oneui.GlassTopAppBar
@@ -73,7 +74,6 @@ import me.weishu.kernelsu.ui.util.overScrollTopAppBar
 import me.weishu.kernelsu.ui.util.rememberBlurBackdrop
 import me.weishu.kernelsu.ui.util.rememberShellHighlight
 import me.weishu.kernelsu.ui.util.shouldShowSplitPane
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.Icon

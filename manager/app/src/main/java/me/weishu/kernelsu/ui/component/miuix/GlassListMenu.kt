@@ -33,11 +33,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
+import me.weishu.kernelsu.ui.component.oneui.glassIconButtonSize
 import me.weishu.kernelsu.ui.util.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -172,7 +172,7 @@ internal fun GlassMenuButton(
     }
     GlassIconButton(
         onClick = { if (menu.isOpen) menu.dismiss() else menu.open() },
-        modifier = modifier.glassPopupAnchor(anchor, GlassTopAppBarDefaults.ButtonSize / 2, floating = true),
+        modifier = modifier.glassPopupAnchor(anchor, glassIconButtonSize / 2, floating = true),
     ) {
         Icon(icon, contentDescription, Modifier.size(28.dp).glassPopupAnchorContent(anchor), tint = tint)
     }

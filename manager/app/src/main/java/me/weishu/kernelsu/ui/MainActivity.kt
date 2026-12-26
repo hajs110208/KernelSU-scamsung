@@ -430,7 +430,7 @@ fun MainScreen(
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix, UiMode.OneUi -> MiuixTheme.colorScheme.surface
     }
-    val blurBackdrop = rememberBlurBackdrop(uiMode == UiMode.Miuix && enableBlur && !useNavigationRail && !enableFloatingBottomBar)
+    val blurBackdrop = rememberBlurBackdrop(uiMode.usesMiuixScreens && enableBlur && !useNavigationRail && !enableFloatingBottomBar)
 
     val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
 

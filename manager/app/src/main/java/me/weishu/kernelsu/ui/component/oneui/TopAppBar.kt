@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -30,9 +33,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.glass.GlassIconButton as MiuixGlassIconButton
@@ -114,7 +119,13 @@ fun GlassTopAppBar(
     }
 }
 
-/** One UI toolbar icons sit directly on the bar; the glass pill stays as an invisible popup anchor. */
+private val OneUiIconButtonSize = 48.dp
+
+internal val glassIconButtonSize: Dp
+    @Composable @ReadOnlyComposable
+    get() = if (isOneUi) OneUiIconButtonSize else GlassTopAppBarDefaults.ButtonSize
+
+/** One UI toolbar buttons are opaque circles that always float above the page. */
 @Composable
 fun GlassIconButton(
     onClick: () -> Unit,
@@ -123,13 +134,14 @@ fun GlassIconButton(
     content: @Composable () -> Unit,
 ) {
     if (isOneUi) {
+        val colors = MiuixTheme.colorScheme
         MiuixGlassIconButton(
             onClick = onClick,
             modifier = modifier,
-            backdrop = backdrop,
-            surfaceAlpha = 0f,
+            size = OneUiIconButtonSize,
+            // Black pages hide the shadow, so the button needs to be brighter than the cards there.
+            fill = if (isInDarkTheme()) colors.surfaceContainerHigh else colors.surfaceContainer,
             stroke = null,
-            shadow = null,
             content = content,
         )
     } else {
@@ -138,8 +150,9 @@ fun GlassIconButton(
 }
 
 /**
- * Tall header with a centered title above the toolbar row. Scrolling folds it into the toolbar,
- * where a start-aligned title fades in.
+ * Tall header with a centered title above the toolbar row. Scrolling folds the title away and leaves
+ * only the floating buttons, with the page fading out below them. Bars that cannot expand keep a
+ * start-aligned title in the toolbar.
  */
 @Composable
 private fun OneUiTopAppBar(
@@ -184,9 +197,18 @@ private fun OneUiTopAppBar(
     } else {
         Modifier
     }
+    val fade = remember(colors.surface, canExpand) {
+        val surface = colors.surface
+        if (canExpand) {
+            Brush.verticalGradient(0f to surface.copy(alpha = 0.9f), 0.4f to surface.copy(alpha = 0.6f), 1f to surface.copy(alpha = 0f))
+        } else {
+            // The title stays on screen here and has to remain legible over the page.
+            Brush.verticalGradient(0f to surface, 0.8f to surface.copy(alpha = 0.94f), 1f to surface.copy(alpha = 0f))
+        }
+    }
     Box(
         modifier
-            .drawBehind { drawRect(colors.surface, alpha = backgroundAlpha().coerceIn(0f, 1f)) }
+            .drawBehind { drawRect(fade, alpha = backgroundAlpha().coerceIn(0f, 1f)) }
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
         Layout(
@@ -199,7 +221,7 @@ private fun OneUiTopAppBar(
                 Text(
                     text = title,
                     modifier = Modifier.graphicsLayer {
-                        alpha = ((collapsed() - 0.5f) * 2f).coerceIn(0f, 1f) * titleAlpha()
+                        alpha = if (canExpand) 0f else titleAlpha()
                     },
                     color = colors.onSurface,
                     fontSize = 20.sp,
@@ -231,7 +253,7 @@ private fun OneUiTopAppBar(
 
             // The slots always include their 12dp padding, so compare against it to detect empty ones.
             val slotPadding = 12.dp.roundToPx()
-            val titleX = if (nav.width > slotPadding) nav.width + 4.dp.roundToPx() else 24.dp.roundToPx()
+            val titleX = if (nav.width > slotPadding) nav.width + slotPadding else 24.dp.roundToPx()
             val titleEnd = if (centerObstructionStart != Dp.Unspecified) {
                 minOf(width - end.width, centerObstructionStart.roundToPx())
             } else {
