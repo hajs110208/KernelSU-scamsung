@@ -60,6 +60,7 @@ import me.weishu.kernelsu.ui.component.miuix.searchPageModifier
 import me.weishu.kernelsu.ui.component.oneui.BasicComponent
 import me.weishu.kernelsu.ui.component.oneui.Card
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
+import me.weishu.kernelsu.ui.component.oneui.GlassPopupItem
 import me.weishu.kernelsu.ui.component.oneui.GlassTopAppBar
 import me.weishu.kernelsu.ui.component.statustag.StatusTag
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
@@ -81,7 +82,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward

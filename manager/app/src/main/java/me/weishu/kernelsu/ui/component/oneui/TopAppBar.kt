@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,7 +36,6 @@ import me.weishu.kernelsu.ui.theme.isInDarkTheme
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.glass.GlassIconButton as MiuixGlassIconButton
@@ -120,10 +118,6 @@ fun GlassTopAppBar(
 }
 
 private val OneUiIconButtonSize = 48.dp
-
-internal val glassIconButtonSize: Dp
-    @Composable @ReadOnlyComposable
-    get() = if (isOneUi) OneUiIconButtonSize else GlassTopAppBarDefaults.ButtonSize
 
 /** One UI toolbar buttons are opaque circles that always float above the page. */
 @Composable

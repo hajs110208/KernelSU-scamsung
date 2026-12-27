@@ -6,7 +6,7 @@ import androidx.compose.ui.res.stringResource
 import me.weishu.kernelsu.R
 import me.weishu.kernelsu.ui.component.KsuIsValid
 import me.weishu.kernelsu.ui.component.miuix.GlassMenuButton
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import me.weishu.kernelsu.ui.component.oneui.GlassPopupItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Close2
 import top.yukonga.miuix.kmp.symbol.toImageVector

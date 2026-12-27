@@ -101,6 +101,7 @@ import me.weishu.kernelsu.ui.component.miuix.SearchPager
 import me.weishu.kernelsu.ui.component.miuix.searchPageModifier
 import me.weishu.kernelsu.ui.component.oneui.Card
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
+import me.weishu.kernelsu.ui.component.oneui.GlassPopupItem
 import me.weishu.kernelsu.ui.component.oneui.GlassTopAppBar
 import me.weishu.kernelsu.ui.component.oneui.Switch
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
@@ -134,7 +135,6 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButton
 import top.yukonga.miuix.kmp.glass.GlassFloatingActionButtonDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.icon.MiuixIcons

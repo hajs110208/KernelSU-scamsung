@@ -5,7 +5,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,13 +22,19 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -48,6 +57,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassPopupItem as MiuixPopupItem
 
 private val MenuShape = RoundedCornerShape(26.dp)
 
@@ -63,6 +73,42 @@ internal fun OneUiDropdownMenu(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
+    OneUiPopupMenu(expanded, onDismissRequest) {
+        items.forEachIndexed { index, item ->
+            OneUiMenuItem(text = item, selected = index == selectedIndex, onClick = { onSelect(index) })
+        }
+    }
+}
+
+/** Toolbar button whose menu opens over it, aligned with its end edge. */
+@Composable
+internal fun OneUiMenuButton(
+    icon: ImageVector,
+    contentDescription: String,
+    modifier: Modifier,
+    tint: Color,
+    content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val dismiss = remember { { expanded = false } }
+    Box(modifier) {
+        GlassIconButton(onClick = { expanded = true }) {
+            Icon(icon, contentDescription, Modifier.size(28.dp), tint = tint)
+        }
+        OneUiPopupMenu(expanded, dismiss, alignEnd = true) { content(dismiss) }
+    }
+}
+
+/** False while the menu fades out, when it must not take another tap. */
+private val LocalMenuActive = compositionLocalOf { true }
+
+@Composable
+private fun OneUiPopupMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    alignEnd: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val visible = remember { MutableTransitionState(false) }
     visible.targetState = expanded
     if (!visible.currentState && !visible.targetState) return
@@ -71,9 +117,8 @@ internal fun OneUiDropdownMenu(
     val shadowPadding = with(density) { ShadowPadding.roundToPx() }
     val maxHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() * 0.7f }.coerceAtMost(480.dp)
     Popup(
-        popupPositionProvider = remember(shadowPadding) { OverAnchorPositionProvider(shadowPadding) },
+        popupPositionProvider = remember(shadowPadding, alignEnd) { OverAnchorPositionProvider(shadowPadding, alignEnd) },
         onDismissRequest = onDismissRequest,
-        // While fading out, the menu must not take another tap.
         properties = PopupProperties(focusable = expanded, clippingEnabled = false),
     ) {
         val transition = rememberTransition(visible, label = "oneUiMenu")
@@ -88,7 +133,7 @@ internal fun OneUiDropdownMenu(
                     alpha = progress
                     scaleX = 0.9f + 0.1f * progress
                     scaleY = 0.9f + 0.1f * progress
-                    transformOrigin = TransformOrigin(if (isRtl) 1f else 0f, 0f)
+                    transformOrigin = TransformOrigin(if (isRtl != alignEnd) 1f else 0f, 0f)
                 }
                 .padding(ShadowPadding)
                 .shadow(8.dp, MenuShape)
@@ -99,59 +144,75 @@ internal fun OneUiDropdownMenu(
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 7.dp),
         ) {
-            items.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                val color = if (selected) oneUiValueColor() else colors.onSurface
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectable(
-                            selected = selected,
-                            enabled = expanded,
-                            role = Role.RadioButton,
-                            onClick = { onSelect(index) },
-                        )
-                        .heightIn(min = 45.dp)
-                        .padding(horizontal = 25.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = item,
-                        modifier = Modifier.weight(1f),
-                        color = color,
-                        fontSize = 17.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    )
-                    if (selected) {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .padding(start = 16.dp)
-                                .size(20.dp),
-                            tint = color,
-                        )
-                    }
-                }
-            }
+            CompositionLocalProvider(LocalMenuActive provides expanded) { content() }
         }
     }
 }
 
-/** Places the menu, minus its shadow padding, on the anchor's top start corner and inside the window. */
-private class OverAnchorPositionProvider(private val shadowPadding: Int) : PopupPositionProvider {
+/** A choice when [selected] is set, a plain action otherwise. */
+@Composable
+internal fun OneUiMenuItem(text: String, selected: Boolean?, onClick: () -> Unit) {
+    val color = if (selected == true) oneUiValueColor() else MiuixTheme.colorScheme.onSurface
+    val active = LocalMenuActive.current
+    val action = if (selected == null) {
+        Modifier.clickable(enabled = active, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier.selectable(selected = selected, enabled = active, role = Role.RadioButton, onClick = onClick)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(action)
+            .heightIn(min = 45.dp)
+            .padding(horizontal = 25.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f),
+            color = color,
+            fontSize = 17.sp,
+            fontWeight = if (selected == true) FontWeight.Bold else FontWeight.Normal,
+        )
+        if (selected != null) {
+            // Always takes its space, so that toggling items does not resize an open menu.
+            Icon(
+                imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(start = 16.dp)
+                    .size(20.dp),
+                tint = if (selected) color else Color.Transparent,
+            )
+        }
+    }
+}
+
+@Composable
+fun GlassPopupItem(text: String, onClick: () -> Unit, selected: Boolean? = null) {
+    if (isOneUi) {
+        OneUiMenuItem(text, selected, onClick)
+    } else {
+        MiuixPopupItem(text = text, onClick = onClick, selected = selected == true)
+    }
+}
+
+/** Places the menu, minus its shadow padding, on a top corner of the anchor and inside the window. */
+private class OverAnchorPositionProvider(private val shadowPadding: Int, private val alignEnd: Boolean) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val x = if (layoutDirection == LayoutDirection.Ltr) {
+        val x = if ((layoutDirection == LayoutDirection.Rtl) == alignEnd) {
             anchorBounds.left - shadowPadding
         } else {
             anchorBounds.right - popupContentSize.width + shadowPadding
         }
+        // Only the menu itself has to fit, its shadow may be cut off.
+        val rightmost = (windowSize.width - popupContentSize.width + shadowPadding).coerceAtLeast(-shadowPadding)
         val lowest = (windowSize.height - popupContentSize.height).coerceAtLeast(0)
-        return IntOffset(x, (anchorBounds.top - shadowPadding).coerceIn(0, lowest))
+        return IntOffset(x.coerceIn(-shadowPadding, rightmost), (anchorBounds.top - shadowPadding).coerceIn(0, lowest))
     }
 }

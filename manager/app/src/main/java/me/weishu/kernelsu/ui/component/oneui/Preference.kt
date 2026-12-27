@@ -294,7 +294,7 @@ internal fun oneUiValueColor(): Color =
 
 /** Hairline above every row except the first one in its container. */
 @Composable
-private fun Modifier.oneUiRowDivider(): Modifier {
+internal fun Modifier.oneUiRowDivider(): Modifier {
     val color = MiuixTheme.colorScheme.dividerLine
     var visible by remember { mutableStateOf(false) }
     return this

@@ -51,6 +51,7 @@ import me.weishu.kernelsu.ui.component.oneui.BasicComponent
 import me.weishu.kernelsu.ui.component.oneui.Card
 import me.weishu.kernelsu.ui.component.oneui.GlassDropdownPreference
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
+import me.weishu.kernelsu.ui.component.oneui.GlassPopupItem
 import me.weishu.kernelsu.ui.component.oneui.GlassTopAppBar
 import me.weishu.kernelsu.ui.component.oneui.SwitchPreference
 import me.weishu.kernelsu.ui.component.profile.AppProfileConfig
@@ -74,7 +75,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.icon.symbol.ContactsCircle

@@ -66,7 +66,11 @@ import me.weishu.kernelsu.ui.component.oneui.BasicComponent
 import me.weishu.kernelsu.ui.component.oneui.Card
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
 import me.weishu.kernelsu.ui.component.oneui.GlassTopAppBar
+import me.weishu.kernelsu.ui.component.oneui.OneUiDropdownMenu
 import me.weishu.kernelsu.ui.component.oneui.SwitchPreference
+import me.weishu.kernelsu.ui.component.oneui.isOneUi
+import me.weishu.kernelsu.ui.component.oneui.oneUiRowDivider
+import me.weishu.kernelsu.ui.component.oneui.oneUiValueColor
 import me.weishu.kernelsu.ui.theme.LocalEnableBlur
 import me.weishu.kernelsu.ui.util.LocalPageBackdrop
 import me.weishu.kernelsu.ui.util.ShellHighlightColors
@@ -74,6 +78,7 @@ import me.weishu.kernelsu.ui.util.overScrollTopAppBar
 import me.weishu.kernelsu.ui.util.rememberBlurBackdrop
 import me.weishu.kernelsu.ui.util.rememberShellHighlight
 import me.weishu.kernelsu.ui.util.shouldShowSplitPane
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.Icon
@@ -261,7 +266,11 @@ private fun ParamsFormMiuix(
                 )
 
                 is ScriptParam.Choice -> key(prepared, param.key) {
-                    ScriptChoiceRowMiuix(param, value, choiceMenu)
+                    if (isOneUi) {
+                        ScriptChoiceRowOneUi(param, value) { actions.onValueChange(param.key, it) }
+                    } else {
+                        ScriptChoiceRowMiuix(param, value, choiceMenu)
+                    }
                 }
 
                 is ScriptParam.Text, is ScriptParam.Integer -> {
@@ -311,6 +320,41 @@ private class ScriptChoiceMenu(private val menu: GlassMenuState) {
         } else {
             current.anchorBounds = bounds
         }
+    }
+}
+
+@Composable
+private fun ScriptChoiceRowOneUi(param: ScriptParam.Choice, value: String, onSelect: (String) -> Unit) {
+    val hapticFeedback = LocalHapticFeedback.current
+    val selectedIndex = param.options.indexOfFirst { it.value == value }.coerceAtLeast(0)
+    var expanded by remember { mutableStateOf(false) }
+    Box(Modifier.oneUiRowDivider()) {
+        BasicComponent(
+            title = param.label,
+            summary = param.options.getOrNull(selectedIndex)?.let { it.label ?: it.value }?.ifEmpty { null },
+            summaryColor = BasicComponentDefaults.summaryColor(color = oneUiValueColor()),
+            // Script authors explain their options here, so it stays next to the value.
+            bottomAction = param.description?.let {
+                { Text(text = it, fontSize = 13.sp, color = colorScheme.onSurfaceVariantSummary) }
+            },
+            role = Role.DropdownList,
+            enabled = param.options.isNotEmpty(),
+            onClick = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                expanded = true
+            },
+        )
+        OneUiDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            items = param.options.map { it.label ?: it.value },
+            selectedIndex = selectedIndex,
+            onSelect = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                expanded = false
+                onSelect(param.options[it].value)
+            },
+        )
     }
 }
 

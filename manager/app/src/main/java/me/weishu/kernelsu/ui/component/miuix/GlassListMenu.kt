@@ -33,11 +33,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import me.weishu.kernelsu.ui.component.oneui.GlassIconButton
-import me.weishu.kernelsu.ui.component.oneui.glassIconButtonSize
+import me.weishu.kernelsu.ui.component.oneui.OneUiMenuButton
+import me.weishu.kernelsu.ui.component.oneui.OneUiMenuItem
+import me.weishu.kernelsu.ui.component.oneui.isOneUi
 import me.weishu.kernelsu.ui.util.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
@@ -157,6 +160,10 @@ internal fun GlassMenuButton(
     tint: Color = MiuixTheme.colorScheme.onSurface,
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
+    if (isOneUi) {
+        OneUiMenuButton(icon, contentDescription, modifier, tint, content)
+        return
+    }
     val anchor = rememberGlassPopupAnchor()
     val menu = rememberGlassMenuState()
     val dismiss = remember(menu) { menu::dismiss }
@@ -172,7 +179,7 @@ internal fun GlassMenuButton(
     }
     GlassIconButton(
         onClick = { if (menu.isOpen) menu.dismiss() else menu.open() },
-        modifier = modifier.glassPopupAnchor(anchor, glassIconButtonSize / 2, floating = true),
+        modifier = modifier.glassPopupAnchor(anchor, GlassTopAppBarDefaults.ButtonSize / 2, floating = true),
     ) {
         Icon(icon, contentDescription, Modifier.size(28.dp).glassPopupAnchorContent(anchor), tint = tint)
     }
@@ -180,6 +187,10 @@ internal fun GlassMenuButton(
 
 @Composable
 internal fun GlassMenuItem(text: String, selected: Boolean? = null, onClick: () -> Unit) {
+    if (isOneUi) {
+        OneUiMenuItem(text, selected, onClick)
+        return
+    }
     val color = if (selected == true) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceContainer
     val pressedColor = GlassPopupDefaults.itemPressedColor()
     val interaction = remember { MutableInteractionSource() }
